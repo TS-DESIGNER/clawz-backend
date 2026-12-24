@@ -9,11 +9,11 @@
   },
   "CLAWZ-89292-3C03-02D5-4198-BA3D": {
     "days": 1,
-    "redeemed": false,
-    "hwid": null,
-    "token": null,
-    "redeemed_at": null,
-    "expires_at": null
+    "redeemed": true,
+    "hwid": "pc-axion-1",
+    "token": "431346fd11ed022615b01b78ac63fd11c841f5e88efb07e1",
+    "redeemed_at": "2026-12-24T15:12:17.447Z",
+    "expires_at": "2026-12-25T15:12:17.447Z"
   },
   "CLAWZ-89292-0650-061D-8DC5-1E9F": {
     "days": 1,
