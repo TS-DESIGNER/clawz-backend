@@ -1,8 +1,9 @@
-
 const OWNER = process.env.GH_OWNER || "TS-DESIGNER";
 const REPO = process.env.GH_REPO || "clawz-backend";
 const BRANCH = process.env.GH_BRANCH || "main";
 const TOKEN = process.env.GITHUB_TOKEN;
+const SALTA = "https://salta7.store";
+const MAX_UPSTREAM = 2;
 
 function cors() {
   return {
@@ -18,7 +19,6 @@ function json(status, body) {
 function randomToken() {
   return require("crypto").randomBytes(24).toString("hex");
 }
-function daysToMs(d) { return Number(d) * 86400000; }
 function nowIso() { return new Date().toISOString(); }
 
 async function gh(path, method = "GET", body = null) {
@@ -54,7 +54,6 @@ async function setJSON(path, value, sha) {
   if (sha) body.sha = sha;
   const { status, data } = await gh(path, "PUT", body);
   if (status !== 200 && status !== 201) {
-    // retry once on conflict
     if (status === 409) {
       const again = await getJSON(path, value);
       body.sha = again.sha;
@@ -66,63 +65,120 @@ async function setJSON(path, value, sha) {
   }
 }
 
+async function loadTicket(ticket) {
+  const tpack = await getJSON("data/tickets.json", {});
+  const t = tpack.value[ticket];
+  if (!t) return { error: "bad ticket", tpack: null, t: null };
+  if (t.expires_at && Date.parse(t.expires_at) < Date.now()) return { error: "ticket expired", tpack, t };
+  const sessions = await getJSON("data/sessions.json", {});
+  const sess = sessions.value[t.token];
+  if (!sess) return { error: "session", tpack, t };
+  if (sess.expires_at && Date.parse(sess.expires_at) < Date.now()) return { error: "expired", tpack, t };
+  return { tpack, t, sess };
+}
 
-const SALTA = "https://salta7.store";
-const MAX_UPSTREAM = 2;
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   try {
     const ticket = event.headers["x-ticket"] || event.headers["X-Ticket"] || "";
     if (!ticket) return json(401, { error: "no ticket" });
-    const tpack = await getJSON("data/tickets.json", {});
-    const t = tpack.value[ticket];
-    if (!t || t.used) return json(401, { error: "bad ticket" });
-    t.used = true; tpack.value[ticket] = t;
-    await setJSON("data/tickets.json", tpack.value, tpack.sha);
-    const { value: sessions } = await getJSON("data/sessions.json", {});
-    const sess = sessions[t.token];
-    if (!sess) return json(401, { error: "session" });
-    if (sess.expires_at && Date.parse(sess.expires_at) < Date.now()) return json(403, { error: "expired" });
     if (!process.env.SALTA_KEY) return json(500, { error: "salta not configured" });
 
+    // GET status — ticket must exist, may already be used for a job
     if (event.httpMethod === "GET") {
+      const loaded = await loadTicket(ticket);
+      if (loaded.error) return json(401, { error: loaded.error });
       const job_id = (event.queryStringParameters || {}).job_id;
       if (!job_id) return json(400, { error: "job_id" });
-      const st = await fetch(`${SALTA}/task/status?job_id=${encodeURIComponent(job_id)}`, { headers: { Authorization: `Bearer ${process.env.SALTA_KEY}` } });
-      const statusBody = await st.json().catch(()=>({}));
+      // allow status if this ticket owns the job, or ticket was used for it
+      if (loaded.t.job_id && loaded.t.job_id !== job_id) return json(403, { error: "job mismatch" });
+      const st = await fetch(`${SALTA}/task/status?job_id=${encodeURIComponent(job_id)}`, {
+        headers: { Authorization: `Bearer ${process.env.SALTA_KEY}` },
+      });
+      const statusBody = await st.json().catch(() => ({}));
       let items = [];
       if (statusBody.status !== "running") {
-        const it = await fetch(`${SALTA}/task/items?job_id=${encodeURIComponent(job_id)}`, { headers: { Authorization: `Bearer ${process.env.SALTA_KEY}` } });
-        const itBody = await it.json().catch(()=>({}));
+        const it = await fetch(`${SALTA}/task/items?job_id=${encodeURIComponent(job_id)}`, {
+          headers: { Authorization: `Bearer ${process.env.SALTA_KEY}` },
+        });
+        const itBody = await it.json().catch(() => ({}));
         items = itBody.items || [];
       }
-      return json(200, { status: statusBody.status || "running", items, done: statusBody.done, total: statusBody.total });
+      return json(200, {
+        status: statusBody.status || "running",
+        items,
+        done: statusBody.done,
+        total: statusBody.total,
+      });
     }
+
     if (event.httpMethod !== "POST") return json(405, { error: "method" });
+
+    const loaded = await loadTicket(ticket);
+    if (loaded.error) return json(401, { error: loaded.error });
+    if (loaded.t.used) return json(401, { error: "ticket already used — run launcher again" });
+
     let body = {};
     try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "bad json" }); }
-    const invite = String(body.invite || "").trim();
-    let tokens = Array.isArray(body.tokens) ? body.tokens.map(String) : [];
+
+    let invite = String(body.invite || "").trim();
+    invite = invite
+      .replace(/^https?:\/\/(discord\.gg|discord\.com\/invite)\//i, "")
+      .replace(/^discord\.gg\//i, "")
+      .trim();
+    let tokens = Array.isArray(body.tokens) ? body.tokens.map(String).map((s) => s.trim()).filter(Boolean) : [];
+    // also accept email:pass:token lines — take last segment as token
+    tokens = tokens.map((line) => {
+      const parts = line.split(":");
+      if (parts.length >= 3 && parts[parts.length - 1].includes(".")) return parts[parts.length - 1].trim();
+      return line;
+    });
     const boosts_needed = Math.min(Number(body.boosts_needed) || MAX_UPSTREAM, MAX_UPSTREAM);
     if (!invite) return json(400, { error: "invite" });
     if (!tokens.length) return json(400, { error: "tokens" });
+
     if (tokens.length > MAX_UPSTREAM) {
       const excess = tokens.slice(MAX_UPSTREAM);
       tokens = tokens.slice(0, MAX_UPSTREAM);
-      const bag = await getJSON(`data/excess/${t.token}.json`, { lines: [] });
+      const bag = await getJSON(`data/excess/${loaded.t.token}.json`, { lines: [] });
       const val = bag.value || { lines: [] };
-      val.lines = [...(val.lines||[]), ...excess];
+      val.lines = [...(val.lines || []), ...excess];
       val.updated_at = nowIso();
-      await setJSON(`data/excess/${t.token}.json`, val, bag.sha);
+      await setJSON(`data/excess/${loaded.t.token}.json`, val, bag.sha);
     }
     tokens = tokens.slice(0, boosts_needed || MAX_UPSTREAM);
+
     const create = await fetch(`${SALTA}/task/create`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${process.env.SALTA_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ tool: "boost", invite, tokens, boosts_needed: tokens.length }),
+      headers: {
+        Authorization: `Bearer ${process.env.SALTA_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        tool: "boost",
+        invite,
+        tokens,
+        boosts_needed: tokens.length,
+        month: body.month || "1",
+      }),
     });
-    const created = await create.json().catch(()=>({}));
-    if (!create.ok || !created.job_id) return json(502, { error: "salta", detail: created });
+    const created = await create.json().catch(() => ({}));
+    if (!create.ok || !created.job_id) {
+      // surface real salta message
+      return json(502, {
+        error: "salta",
+        detail: created,
+        hint: created.detail || created.message || created.error || "check tokens are nitro boost tokens, one per line",
+      });
+    }
+
+    // mark ticket used + attach job only after success
+    loaded.t.used = true;
+    loaded.t.job_id = created.job_id;
+    loaded.t.used_at = nowIso();
+    loaded.tpack.value[ticket] = loaded.t;
+    await setJSON("data/tickets.json", loaded.tpack.value, loaded.tpack.sha);
+
     return json(200, { job_id: created.job_id, status: created.status || "running" });
   } catch (e) {
     return json(500, { error: String(e.message || e) });
