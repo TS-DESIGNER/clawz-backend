@@ -193,11 +193,11 @@
   },
   "CLAWZ-89292-7497-0AE1-CFD9-9098": {
     "days": 1,
-    "redeemed": false,
-    "hwid": null,
-    "token": null,
-    "redeemed_at": null,
-    "expires_at": null
+    "redeemed": true,
+    "hwid": "testpc1",
+    "token": "bf62f6f62a4bd54415315a6f9857e28236ebe17388f1c77c",
+    "redeemed_at": "2026-12-24T15:14:33.991Z",
+    "expires_at": "2026-12-25T15:14:33.991Z"
   },
   "CLAWZ-89292-38EB-5D27-9180-69AD": {
     "days": 1,
