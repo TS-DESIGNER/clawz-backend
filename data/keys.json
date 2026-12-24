@@ -25,11 +25,11 @@
   },
   "CLAWZ-89292-FAA3-30F9-2133-0BC1": {
     "days": 1,
-    "redeemed": false,
-    "hwid": null,
-    "token": null,
-    "redeemed_at": null,
-    "expires_at": null
+    "redeemed": true,
+    "hwid": "diag-502",
+    "token": "bab8ee97b5eeff7eab1ee797b08c03da7030e9be498eabd7",
+    "redeemed_at": "2026-12-24T15:54:02.690Z",
+    "expires_at": "2026-12-25T15:54:02.690Z"
   },
   "CLAWZ-89292-4900-04B1-138E-4DDE": {
     "days": 1,
