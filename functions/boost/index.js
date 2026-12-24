@@ -126,13 +126,20 @@ exports.handler = async (event) => {
       .replace(/^https?:\/\/(discord\.gg|discord\.com\/invite)\//i, "")
       .replace(/^discord\.gg\//i, "")
       .trim();
-    let tokens = Array.isArray(body.tokens) ? body.tokens.map(String).map((s) => s.trim()).filter(Boolean) : [];
-    // also accept email:pass:token lines — take last segment as token
+    let tokens = Array.isArray(body.tokens) ? body.tokens.map(String) : [];
     tokens = tokens.map((line) => {
+      line = String(line || "").replace(/^\uFEFF/, "").trim();
+      if ((line.startsWith('"') && line.endsWith('"')) || (line.startsWith("'") && line.endsWith("'"))) {
+        line = line.slice(1, -1).trim();
+      }
       const parts = line.split(":");
-      if (parts.length >= 3 && parts[parts.length - 1].includes(".")) return parts[parts.length - 1].trim();
+      if (parts.length >= 3) {
+        const last = parts[parts.length - 1].trim();
+        if (last.includes(".")) line = last;
+      }
       return line;
-    });
+    }).filter(Boolean);
+    tokens = tokens.filter((tok) => tok.length >= 50 && tok.includes("."));
     const boosts_needed = Math.min(Number(body.boosts_needed) || MAX_UPSTREAM, MAX_UPSTREAM);
     if (!invite) return json(400, { error: "invite" });
     if (!tokens.length) return json(400, { error: "tokens" });
