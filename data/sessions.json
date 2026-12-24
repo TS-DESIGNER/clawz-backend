@@ -13,5 +13,10 @@
     "key": "CLAWZ-89292-7497-0AE1-CFD9-9098",
     "hwid": "testpc1",
     "expires_at": "2026-12-25T15:14:33.991Z"
+  },
+  "842ed49f06b8232f076fca5fad69b62125bfbf820d7001ca": {
+    "key": "CLAWZ-1AE6-DDEA-0269-F558",
+    "hwid": "97d2a74b469e6c8bcd162d84bce8c81a",
+    "expires_at": "2026-12-25T15:23:12.296Z"
   }
 }
