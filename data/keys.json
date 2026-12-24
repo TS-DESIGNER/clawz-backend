@@ -1,11 +1,11 @@
 {
   "CLAWZ-89292-EA1C-9C64-E650-7041": {
     "days": 1,
-    "redeemed": false,
-    "hwid": null,
-    "token": null,
-    "redeemed_at": null,
-    "expires_at": null
+    "redeemed": true,
+    "hwid": "sellauth-test-hwid-1",
+    "token": "1f0b67916c6d1f19ac87141b2cdc28b0b1139e6b45396e6e",
+    "redeemed_at": "2026-12-24T15:10:41.096Z",
+    "expires_at": "2026-12-25T15:10:41.096Z"
   },
   "CLAWZ-89292-3C03-02D5-4198-BA3D": {
     "days": 1,
