@@ -777,11 +777,11 @@
   },
   "CLAWZ-1AE6-DDEA-0269-F558": {
     "days": 1,
-    "redeemed": false,
-    "hwid": null,
-    "token": null,
-    "redeemed_at": null,
-    "expires_at": null
+    "redeemed": true,
+    "hwid": "97d2a74b469e6c8bcd162d84bce8c81a",
+    "token": "842ed49f06b8232f076fca5fad69b62125bfbf820d7001ca",
+    "redeemed_at": "2026-12-24T15:23:12.296Z",
+    "expires_at": "2026-12-25T15:23:12.296Z"
   },
   "CLAWZ-4ADB-4BC7-77A4-1A0C": {
     "days": 1,
