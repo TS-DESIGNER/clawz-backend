@@ -23,5 +23,10 @@
     "key": "CLAWZ-89292-0650-061D-8DC5-1E9F",
     "hwid": "boost-test-hwid",
     "expires_at": "2026-12-25T15:47:17.150Z"
+  },
+  "bab8ee97b5eeff7eab1ee797b08c03da7030e9be498eabd7": {
+    "key": "CLAWZ-89292-FAA3-30F9-2133-0BC1",
+    "hwid": "diag-502",
+    "expires_at": "2026-12-25T15:54:02.690Z"
   }
 }
