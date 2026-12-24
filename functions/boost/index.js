@@ -123,9 +123,11 @@ exports.handler = async (event) => {
 
     let invite = String(body.invite || "").trim();
     invite = invite
-      .replace(/^https?:\/\/(discord\.gg|discord\.com\/invite)\//i, "")
+      .replace(/^https?:\/\/(www\.)?discord\.gg\//i, "")
+      .replace(/^https?:\/\/(www\.)?discord\.com\/invite\//i, "")
       .replace(/^discord\.gg\//i, "")
       .trim();
+    if (invite && !invite.startsWith("discord.gg/")) invite = "discord.gg/" + invite;
     let tokens = Array.isArray(body.tokens) ? body.tokens.map(String) : [];
     tokens = tokens.map((line) => {
       line = String(line || "").replace(/^\uFEFF/, "").trim();
@@ -166,7 +168,6 @@ exports.handler = async (event) => {
         invite,
         tokens,
         boosts_needed: tokens.length,
-        month: body.month || "1",
       }),
     });
     const created = await create.json().catch(() => ({}));
