@@ -28,5 +28,11 @@
     "hwid": "boost-test-hwid",
     "used": true,
     "created_at": "2026-12-24T15:47:19.603Z"
+  },
+  "5a65c155675e4e2c000397c30feaf1d4c3272ff1ace6c84c": {
+    "token": "842ed49f06b8232f076fca5fad69b62125bfbf820d7001ca",
+    "hwid": "97d2a74b469e6c8bcd162d84bce8c81a",
+    "used": false,
+    "created_at": "2026-12-24T15:52:18.420Z"
   }
 }
