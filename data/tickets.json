@@ -34,5 +34,11 @@
     "hwid": "97d2a74b469e6c8bcd162d84bce8c81a",
     "used": false,
     "created_at": "2026-12-24T15:52:18.420Z"
+  },
+  "a408162f8de3eb6c23c745ed4e095b3757284e8cce44cadf": {
+    "token": "bab8ee97b5eeff7eab1ee797b08c03da7030e9be498eabd7",
+    "hwid": "diag-502",
+    "used": false,
+    "created_at": "2026-12-24T15:54:04.961Z"
   }
 }
